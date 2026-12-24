@@ -1,6 +1,8 @@
 package com.maximasoft.deepix.scenes
 
+import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.BlurMaskFilter
 import android.graphics.Canvas
 import android.graphics.Color
@@ -26,8 +28,8 @@ import kotlin.math.sqrt
 import kotlin.random.Random
 
 /**
- * Built-in 3D scenes, painted procedurally together with an exact depth map, so the app looks
- * stunning before the user picks a photo (and needs no image downloads or licences).
+ * Built-in 3D scenes with an exact depth map, so the app looks stunning before the user picks a photo
+ * (own renders: no downloads, no licences). [load] reads the renders, [generate] is the painted fallback.
  */
 object SceneGenerator {
 
@@ -48,6 +50,23 @@ object SceneGenerator {
     private const val DH = 960
 
     class Result(val photo: Bitmap, val depth: DepthMap)
+
+    /**
+     * The ready-made picture and depth map of a scene (assets/scenes/<id>.webp and <id>_d.webp),
+     * path-traced as real 3D models. Returns null if they are missing, so [generate] can paint instead.
+     */
+    fun load(ctx: Context, id: String): Result? = runCatching {
+        val opts = BitmapFactory.Options().apply { inPreferredConfig = Bitmap.Config.ARGB_8888; inScaled = false }
+        val photo = ctx.assets.open("scenes/$id.webp").use { BitmapFactory.decodeStream(it, null, opts) } ?: return null
+        val raw = ctx.assets.open("scenes/${id}_d.webp").use { BitmapFactory.decodeStream(it, null, opts) } ?: return null
+        val small = if (raw.width == DW && raw.height == DH) raw else Bitmap.createScaledBitmap(raw, DW, DH, true)
+        val px = IntArray(DW * DH)
+        small.getPixels(px, 0, DW, 0, 0, DW, DH)
+        if (small !== raw) small.recycle()
+        raw.recycle()
+        val f = FloatArray(DW * DH) { ((px[it] shr 16) and 255) / 255f }
+        Result(photo, DepthMap(DW, DH, ImageOps.blur(f, DW, DH, 1)))
+    }.getOrNull()
 
     fun generate(id: String): Result {
         val photo = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888)

@@ -85,10 +85,9 @@ def rounded(im, r):
 
 def depth_shot():
     """Photo on one side, its depth map on the other, split diagonally."""
-    photo = Image.open(os.path.join(RAW, "ocean_photo.jpg")).convert("RGB")
-    with open(os.path.join(RAW, "ocean_depth.bin"), "rb") as f:
-        magic, w, h = struct.unpack(">iii", f.read(12))
-        d = np.frombuffer(f.read(w * h * 2), dtype=">u2").reshape(h, w).astype(np.float32) / 65535.0
+    scenes = os.path.join(OUT, "..", "app", "src", "main", "assets", "scenes")
+    photo = Image.open(os.path.join(scenes, "neon.webp")).convert("RGB")
+    d = np.array(Image.open(os.path.join(scenes, "neon_d.webp")).convert("L")).astype(np.float32) / 255.0
     d = np.array(Image.fromarray((d * 255).astype(np.uint8)).resize(photo.size, Image.BILINEAR)).astype(np.float32) / 255
     # far = black-blue, near = bright cyan/white (reads as a depth map)
     stops = np.array([(4, 6, 18), (16, 40, 110), (30, 140, 220), (73, 227, 255), (235, 252, 255)], np.float32)
@@ -156,7 +155,7 @@ def feature_graphic():
     cards = [("space", -10, 610, 70), ("alpine", 0, 735, 40), ("neon", 10, 860, 70)]
     for name, ang, cx, cy in cards:
         im = Image.open(os.path.join(RAW, name + ".png")).convert("RGB")
-        im = im.crop((0, 230, im.size[0], im.size[1] - 560))  # sky-rich slice, no dock
+        im = im.crop((0, 210, im.size[0], im.size[1] - 560))  # sky-rich slice, no dock
         ch = 400 if ang == 0 else 360
         cw = int(ch * im.size[0] / im.size[1])
         im = rounded(im.resize((cw, ch), Image.LANCZOS), 28)

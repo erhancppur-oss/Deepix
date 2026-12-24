@@ -29,13 +29,13 @@ class DeepixApp : Application() {
         com.maximasoft.deepix.depth.Segmenter.prefetch(this)
     }
 
-    /** Paints the built-in 3D scenes once (and again if their art version changes). */
+    /** Installs the built-in 3D scenes once (and again if their art version changes). */
     suspend fun ensureScenes() = seedLock.withLock {
         if (prefs.scenesVersion >= SCENES_VERSION && store.list().count { it.isScene } >= SceneGenerator.scenes.size) return@withLock
         val existing = store.list().filter { it.isScene }.associateBy { it.source }
         SceneGenerator.scenes.forEachIndexed { i, def ->
             val id = existing["scene:${def.id}"]?.id ?: "scene_${def.id}"
-            val r = SceneGenerator.generate(def.id)
+            val r = SceneGenerator.load(this, def.id) ?: SceneGenerator.generate(def.id)
             store.savePhoto(id, r.photo)
             store.saveDepth(id, r.depth)
             store.saveMeta(WallpaperProject(id, def.id, 1000L - i, "scene:${def.id}", existing["scene:${def.id}"]?.look ?: def.look))
@@ -47,7 +47,7 @@ class DeepixApp : Application() {
     }
 
     companion object {
-        const val SCENES_VERSION = 2
+        const val SCENES_VERSION = 3
         lateinit var instance: DeepixApp; private set
     }
 }

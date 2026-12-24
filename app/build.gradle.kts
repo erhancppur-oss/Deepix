@@ -20,8 +20,8 @@ android {
         applicationId = "com.maximasoft.deepix"
         minSdk = 24
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.1.0"
     }
 
     signingConfigs {
@@ -37,6 +37,7 @@ android {
 
     buildTypes {
         debug {
+            applicationIdSuffix = ".dev"
             // Google's official TEST ad ids
             manifestPlaceholders["admobAppId"] = "ca-app-pub-3940256099942544~3347511713"
             buildConfigField("String", "AD_BANNER", "\"ca-app-pub-3940256099942544/6300978111\"")
